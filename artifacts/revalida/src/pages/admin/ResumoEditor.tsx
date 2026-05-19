@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation, useRoute } from "wouter";
 import {
@@ -13,6 +13,8 @@ import {
   Heading2,
   X,
   Loader2,
+  Upload,
+  Video as VideoIcon,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -40,6 +42,7 @@ import {
   newResumo,
   newBlock,
   RESUMO_AREAS,
+  parseVideoUrl,
   type Resumo,
   type ResumoBlock,
   type ResumoBlockType,
@@ -50,6 +53,7 @@ import {
   updateResumo,
   deleteResumoById,
 } from "@/lib/resumosService";
+import { uploadResumoImage } from "@/lib/mediaUpload";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
@@ -164,6 +168,8 @@ export default function ResumoEditor() {
     [resumo.titulo, isExisting],
   );
 
+  const embedUrl = parseVideoUrl(resumo.video_url ?? "");
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-24">
@@ -275,6 +281,40 @@ export default function ResumoEditor() {
               className="mt-1.5 h-11 rounded-xl"
             />
           </div>
+        </div>
+
+        {/* CAMPO DE VÍDEO */}
+        <div>
+          <Label
+            htmlFor="video_url"
+            className="text-xs uppercase tracking-wider font-bold text-muted-foreground flex items-center gap-1.5"
+          >
+            <VideoIcon className="w-3.5 h-3.5" />
+            Vídeo (YouTube ou Vimeo — opcional)
+          </Label>
+          <Input
+            id="video_url"
+            value={resumo.video_url ?? ""}
+            onChange={(e) => setResumo({ ...resumo, video_url: e.target.value })}
+            placeholder="Cole o link do YouTube ou Vimeo"
+            className="mt-1.5 h-11 rounded-xl"
+          />
+          {embedUrl && (
+            <div className="mt-3 rounded-xl overflow-hidden border border-border/60 bg-muted/30 aspect-video">
+              <iframe
+                src={embedUrl}
+                className="w-full h-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                title="Preview do vídeo"
+              />
+            </div>
+          )}
+          {resumo.video_url && !embedUrl && (
+            <p className="mt-1.5 text-xs text-rose-500">
+              Link não reconhecido. Use um link do YouTube ou Vimeo.
+            </p>
+          )}
         </div>
       </Card>
 
@@ -396,6 +436,9 @@ function BlockEditor({
   onRemove: () => void;
   onMove: (dir: -1 | 1) => void;
 }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
   const TYPE_META: Record<
     ResumoBlockType,
     { icon: React.ReactNode; label: string; tone: string }
@@ -417,6 +460,21 @@ function BlockEditor({
     },
   };
   const meta = TYPE_META[block.type];
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    const { url, error } = await uploadResumoImage(file);
+    setUploading(false);
+    if (error) {
+      toast.error(`Upload falhou: ${error}`);
+    } else if (url) {
+      onChange(url, block.alt);
+      toast.success("Imagem carregada com sucesso");
+    }
+    e.target.value = "";
+  };
 
   return (
     <Card className="rounded-2xl p-4 sm:p-5 border-border/60 bg-card/70 backdrop-blur-md flex flex-col gap-3">
@@ -478,18 +536,48 @@ function BlockEditor({
 
       {block.type === "imagem" && (
         <div className="flex flex-col gap-3">
-          <Input
-            value={block.content}
-            onChange={(e) => onChange(e.target.value, block.alt)}
-            placeholder="Cole a URL da imagem"
-            className="h-11 rounded-xl"
-          />
+          {/* URL + botão de upload */}
+          <div className="flex gap-2">
+            <Input
+              value={block.content}
+              onChange={(e) => onChange(e.target.value, block.alt)}
+              placeholder="Cole a URL da imagem"
+              className="h-11 rounded-xl flex-1"
+            />
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              className="hidden"
+              disabled={uploading}
+              onChange={handleImageUpload}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={uploading}
+              onClick={() => fileInputRef.current?.click()}
+              className="h-11 px-3 rounded-xl shrink-0 gap-1.5"
+            >
+              {uploading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4" />
+              )}
+              <span className="hidden sm:inline text-xs font-semibold">
+                {uploading ? "Enviando…" : "Enviar imagem"}
+              </span>
+            </Button>
+          </div>
+
           <Input
             value={block.alt ?? ""}
             onChange={(e) => onChange(block.content, e.target.value)}
             placeholder="Texto alternativo (descrição da imagem)"
             className="h-10 rounded-xl text-sm"
           />
+
           {block.content ? (
             <div className="rounded-xl overflow-hidden border border-border/60 bg-muted/40 max-h-72 flex items-center justify-center">
               <img
@@ -504,7 +592,7 @@ function BlockEditor({
           ) : (
             <div className="rounded-xl border border-dashed border-border/60 bg-muted/30 p-6 text-center text-xs text-muted-foreground">
               <ImageIcon className="w-6 h-6 mx-auto mb-2 opacity-60" />
-              Cole uma URL acima para visualizar o preview
+              Cole uma URL acima ou clique em &quot;Enviar imagem&quot; para fazer upload
             </div>
           )}
         </div>

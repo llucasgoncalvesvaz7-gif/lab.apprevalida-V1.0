@@ -8,6 +8,7 @@ type DbResumo = {
   area: string;
   subarea: string;
   blocks: ResumoBlock[];
+  video_url?: string;
   created_at: string;
   updated_at: string;
 };
@@ -19,6 +20,7 @@ function toResumo(row: DbResumo): Resumo {
     area: row.area,
     subarea: row.subarea,
     blocks: (row.blocks as ResumoBlock[]) ?? [],
+    video_url: row.video_url ?? "",
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -31,6 +33,7 @@ function toDbPayload(r: Resumo, userId: string) {
     area: r.area,
     subarea: r.subarea,
     blocks: r.blocks,
+    video_url: r.video_url ?? "",
   };
 }
 
