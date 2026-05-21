@@ -161,10 +161,7 @@ export default function ChecklistBuilder() {
     }
   };
 
-  const titleDisplay =
-    checklist.title.trim() ||
-    checklist.cenarioAtuacao.split("\n")[0].trim() ||
-    "Novo checklist";
+  const titleDisplay = checklist.title.trim() || "Novo checklist";
 
   if (isLoading) {
     return (

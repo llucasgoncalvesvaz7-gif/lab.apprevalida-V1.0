@@ -258,9 +258,29 @@ export default function Resumos() {
                           alt={b.alt ?? ""}
                           className="w-full max-h-[420px] object-contain bg-black/5"
                           onError={(e) => {
-                            (e.target as HTMLImageElement).style.display = "none";
+                            const img = e.target as HTMLImageElement;
+                            img.style.display = "none";
+                            const fb = img.nextElementSibling as HTMLElement | null;
+                            if (fb) fb.style.display = "flex";
                           }}
                         />
+                        <div
+                          className="flex-col items-center justify-center gap-2 p-8 text-sm text-muted-foreground text-center"
+                          style={{ display: "none" }}
+                        >
+                          <span className="text-2xl">🖼️</span>
+                          <p>Imagem não disponível</p>
+                          {b.content && (
+                            <a
+                              href={b.content}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs underline underline-offset-2 text-primary/70 hover:text-primary"
+                            >
+                              Abrir link direto
+                            </a>
+                          )}
+                        </div>
                         {b.alt && (
                           <figcaption className="text-xs text-center text-muted-foreground p-2 italic">
                             {b.alt}

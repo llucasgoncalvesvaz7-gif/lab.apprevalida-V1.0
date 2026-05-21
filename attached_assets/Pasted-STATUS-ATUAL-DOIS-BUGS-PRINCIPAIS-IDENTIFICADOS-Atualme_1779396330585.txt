@@ -1,0 +1,250 @@
+STATUS ATUAL — DOIS BUGS PRINCIPAIS IDENTIFICADOS
+
+Atualmente existem dois problemas prioritários na plataforma que precisam ser corrigidos de forma cirúrgica, incremental e segura.
+
+━━━━━━━━━━━━━━━━━━━
+IMPORTANTE
+━━━━━━━━━━━━━━━━━━━
+
+NÃO alterar arquitetura.
+NÃO criar novos sistemas.
+NÃO criar pipelines paralelos.
+NÃO refatorar páginas grandes.
+NÃO alterar:
+
+* realtime
+* multiplayer
+* reconnect/recovery
+* timer
+* rankings
+* XP
+* auth
+* saveSession
+* TrainingContext
+* fluxo de estação
+* Supabase auth
+* parser de vídeo
+* sistema de notícias
+* sistema de upload já existente
+* estrutura dos resumos
+* estrutura dos checklists
+
+Quero apenas:
+
+* correções pontuais
+* reutilização máxima
+* compatibilidade total
+* zero regressões
+
+━━━━━━━━━━━━━━━━━━━
+PROBLEMA 1 — “CENÁRIO DE ATUAÇÃO” SOBRESCREVENDO O TÍTULO
+━━━━━━━━━━━━━━━━━━━
+
+Existe um bug importante no sistema de criação de checklists.
+
+Atualmente, ao digitar no campo:
+
+* “Cenário de atuação”
+
+o sistema acaba sobrescrevendo automaticamente:
+
+* o nome/título do checklist
+
+Mesmo que o usuário tenha preenchido corretamente:
+
+* “Nome do checklist”
+
+ao começar a escrever no cenário:
+
+* o título exibido muda
+* em alguns casos o valor salvo também é substituído
+
+━━━━━━━━━━━━━━━━━━━
+DIAGNÓSTICO JÁ IDENTIFICADO
+━━━━━━━━━━━━━━━━━━━
+
+A auditoria anterior identificou dois pontos críticos:
+
+1. checklistService.ts
+
+Existe uma lógica semelhante a:
+
+deriveTitle()
+
+que deriva o title usando:
+
+* a primeira linha do cenarioAtuacao
+
+Exemplo esperado do problema:
+
+const firstLine = cl.cenarioAtuacao.split("\n")[0].trim();
+return firstLine || cl.title;
+
+OU qualquer lógica equivalente.
+
+Isso NÃO deve mais existir.
+
+━━━━━━━━━━━━━━━━━━━
+CORREÇÃO ESPERADA
+━━━━━━━━━━━━━━━━━━━
+
+O sistema deve utilizar exclusivamente:
+
+* cl.title
+
+como fonte oficial do nome do checklist.
+
+O campo:
+
+* cenarioAtuacao
+
+deve ser tratado apenas como conteúdo textual/roteiro da estação.
+
+━━━━━━━━━━━━━━━━━━━
+SEGUNDO PONTO IDENTIFICADO
+━━━━━━━━━━━━━━━━━━━
+
+Em ChecklistBuilder.tsx existe um fallback visual semelhante a:
+
+const titleDisplay =
+checklist.title ||
+checklist.cenarioAtuacao.split("\n")[0]
+
+Isso faz o título mudar visualmente enquanto o usuário digita no cenário.
+
+━━━━━━━━━━━━━━━━━━━
+CORREÇÃO ESPERADA
+━━━━━━━━━━━━━━━━━━━
+
+O titleDisplay deve usar apenas:
+
+* checklist.title
+
+SEM fallback baseado em:
+
+* cenarioAtuacao
+
+━━━━━━━━━━━━━━━━━━━
+VALIDAÇÃO NECESSÁRIA
+━━━━━━━━━━━━━━━━━━━
+
+Após a correção:
+
+✔ digitar no cenário NÃO altera o título
+✔ salvar checklist NÃO sobrescreve o title
+✔ titleDisplay permanece estável
+✔ título usa apenas checklist.title
+✔ cenário usa apenas checklist.cenarioAtuacao
+✔ persistência continua funcionando
+✔ checklists antigos continuam compatíveis
+
+━━━━━━━━━━━━━━━━━━━
+PROBLEMA 2 — IMAGENS DOS RESUMOS NÃO APARECEM PARA O USUÁRIO COMUM
+━━━━━━━━━━━━━━━━━━━
+
+Atualmente:
+
+* o upload de imagens nos resumos funciona corretamente no painel administrativo;
+* o preview no editor/admin funciona;
+* o vídeo funciona;
+* o texto funciona;
+
+PORÉM:
+
+quando o resumo é aberto normalmente por um usuário comum:
+
+* apenas texto e vídeo aparecem;
+* as imagens enviadas não aparecem na visualização pública.
+
+━━━━━━━━━━━━━━━━━━━
+COMPORTAMENTO ESPERADO
+━━━━━━━━━━━━━━━━━━━
+
+As imagens dos blocos do resumo devem renderizar corretamente:
+
+* no modal público;
+* na leitura normal do resumo;
+* para qualquer usuário autenticado;
+* exatamente como aparecem no editor/admin.
+
+━━━━━━━━━━━━━━━━━━━
+DIAGNÓSTICO PROVÁVEL
+━━━━━━━━━━━━━━━━━━━
+
+Muito provavelmente existe diferença entre:
+
+* renderer do admin/editor
+  e
+* renderer público do resumo
+
+O renderer público provavelmente:
+
+* ignora blocks do tipo "imagem"
+  OU
+* não renderiza corretamente a tag <img>
+
+━━━━━━━━━━━━━━━━━━━
+CORREÇÃO ESPERADA
+━━━━━━━━━━━━━━━━━━━
+
+Auditar:
+
+* Resumos.tsx
+* renderer dos blocks
+* modal público de leitura
+* componente que renderiza conteúdo do resumo
+
+Garantir que blocks do tipo:
+
+* "imagem"
+
+renderizem corretamente utilizando:
+
+* block.content como src
+* preview responsivo
+* mesma lógica já utilizada no admin
+
+━━━━━━━━━━━━━━━━━━━
+IMPORTANTE
+━━━━━━━━━━━━━━━━━━━
+
+NÃO alterar:
+
+* estrutura dos blocks
+* estrutura do banco
+* upload
+* parser de vídeo
+* video_url
+* Supabase Storage
+* sistema de resumos
+
+Quero apenas:
+
+* corrigir a renderização pública das imagens
+
+━━━━━━━━━━━━━━━━━━━
+VALIDAÇÃO NECESSÁRIA
+━━━━━━━━━━━━━━━━━━━
+
+Após a correção:
+
+✔ imagens aparecem para usuários comuns
+✔ imagens aparecem no modal público
+✔ vídeos continuam funcionando
+✔ textos continuam funcionando
+✔ uploads antigos continuam compatíveis
+✔ URLs públicas continuam funcionando
+✔ renderer continua leve
+✔ TypeScript limpo
+✔ zero regressões
+
+━━━━━━━━━━━━━━━━━━━
+VALIDAÇÃO FINAL GERAL
+━━━━━━━━━━━━━━━━━━━
+
+✔ realtime intacto
+✔ multiplayer intacto
+✔ recovery intacto
+✔ arquitetura preservada
+✔ performance preservada
+✔ nenhuma funcionalidade existente foi quebrada

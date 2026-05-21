@@ -34,15 +34,10 @@ function toChecklist(row: DbChecklist): Checklist {
   };
 }
 
-function deriveTitle(cl: Checklist): string {
-  const firstLine = cl.cenarioAtuacao.split("\n")[0].trim();
-  return firstLine || cl.title || "Checklist sem título";
-}
-
 function toDbPayload(cl: Checklist, userId: string) {
   return {
     user_id: userId,
-    title: deriveTitle(cl),
+    title: cl.title.trim() || "Checklist sem título",
     grande_area: cl.grandeArea,
     subarea: cl.subarea,
     cenario_atuacao: cl.cenarioAtuacao,
