@@ -54,22 +54,41 @@ export function newBlock(type: ResumoBlockType): ResumoBlock {
 
 /** Extrai embed URL de YouTube ou Vimeo a partir de qualquer formato de link. */
 export function parseVideoUrl(raw: string): string | null {
-  const url = raw.trim();
-  if (!url) return null;
+  if (!raw || typeof raw !== "string") return null;
 
-  // YouTube: watch?v=, youtu.be/, /embed/
-  const ytWatch = url.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
-  if (ytWatch) return `https://www.youtube.com/embed/${ytWatch[1]}`;
+  try {
+    let normalized = raw.trim();
+    if (!normalized) return null;
+    if (!normalized.startsWith("http")) normalized = `https://${normalized}`;
 
-  const ytShort = url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
-  if (ytShort) return `https://www.youtube.com/embed/${ytShort[1]}`;
+    const url = new URL(normalized);
+    const host = url.hostname.replace("www.", "");
 
-  const ytEmbed = url.match(/youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/);
-  if (ytEmbed) return `https://www.youtube.com/embed/${ytEmbed[1]}`;
+    // YouTube short link (youtu.be)
+    if (host === "youtu.be") {
+      const id = url.pathname.replace("/", "").split("?")[0].trim();
+      return id ? `https://www.youtube.com/embed/${id}` : null;
+    }
 
-  // Vimeo
-  const vimeo = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-  if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}`;
+    // YouTube normal / mobile / music
+    if (
+      host === "youtube.com" ||
+      host === "m.youtube.com" ||
+      host === "music.youtube.com"
+    ) {
+      if (url.pathname.startsWith("/embed/")) return normalized;
+      const id = url.searchParams.get("v");
+      return id ? `https://www.youtube.com/embed/${id}` : null;
+    }
 
-  return null;
+    // Vimeo
+    if (host.endsWith("vimeo.com")) {
+      const id = url.pathname.split("/").filter(Boolean)[0];
+      return id ? `https://player.vimeo.com/video/${id}` : null;
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
 }

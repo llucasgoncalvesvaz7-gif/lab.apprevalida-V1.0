@@ -49,10 +49,21 @@ export function PreviewMedico({ checklist }: { checklist: Checklist }) {
                     <div className="p-4 bg-muted/30 rounded-xl whitespace-pre-wrap border">
                       {item.conteudo || "Impresso vazio."}
                     </div>
+                  ) : item.conteudo ? (
+                    <div className="rounded-xl overflow-hidden border border-border/60 bg-muted/30 flex items-center justify-center">
+                      <img
+                        src={item.conteudo}
+                        alt={item.titulo || "Impresso"}
+                        className="max-h-80 w-auto object-contain"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = "none";
+                        }}
+                      />
+                    </div>
                   ) : (
                     <div className="flex flex-col items-center justify-center p-8 bg-muted/30 rounded-xl border border-dashed">
                       <ImageIcon className="w-8 h-8 text-muted-foreground/50 mb-2" />
-                      <p className="text-sm text-muted-foreground">Preview de imagem indisponível.</p>
+                      <p className="text-sm text-muted-foreground">Nenhuma imagem carregada.</p>
                     </div>
                   )}
                 </AccordionContent>

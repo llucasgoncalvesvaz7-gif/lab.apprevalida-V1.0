@@ -7,10 +7,11 @@ import {
   X,
   Library,
   Loader2,
+  Video as VideoIcon,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { type Resumo } from "@/lib/resumosStorage";
+import { type Resumo, parseVideoUrl } from "@/lib/resumosStorage";
 import { listAllResumos } from "@/lib/resumosService";
 import { cn } from "@/lib/utils";
 
@@ -198,7 +199,29 @@ export default function Resumos() {
                 </div>
               </header>
               <div className="overflow-y-auto p-5 sm:p-7 flex flex-col gap-5">
-                {opened.blocks.length === 0 && (
+                {/* VÍDEO (campo top-level do Resumo) */}
+                {(() => {
+                  const embed = parseVideoUrl(opened.video_url ?? "");
+                  if (!embed) return null;
+                  return (
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                        <VideoIcon className="w-3.5 h-3.5" /> Vídeo
+                      </div>
+                      <div className="rounded-2xl overflow-hidden border border-border/60 bg-muted/30 aspect-video">
+                        <iframe
+                          src={embed}
+                          className="w-full h-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                          title={opened.titulo}
+                        />
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {opened.blocks.length === 0 && !parseVideoUrl(opened.video_url ?? "") && (
                   <p className="text-sm text-muted-foreground text-center py-10">
                     Este resumo ainda não tem conteúdo.
                   </p>

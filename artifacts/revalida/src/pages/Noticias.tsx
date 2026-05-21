@@ -41,16 +41,10 @@ function getVideoEmbedUrl(rawUrl?: string | null): string | null {
     const url = new URL(normalized);
     const host = url.hostname.replace("www.", "");
 
-    console.log("VIDEO RAW URL:", rawUrl);
-    console.log("VIDEO EMBED host:", host);
-
     // YouTube short link (youtu.be)
     if (host === "youtu.be") {
-      const id = url.pathname.replace("/", "").trim();
-      if (!id) return null;
-      const embedUrl = `https://www.youtube.com/embed/${id}`;
-      console.log("VIDEO EMBED URL:", embedUrl);
-      return embedUrl;
+      const id = url.pathname.replace("/", "").split("?")[0].trim();
+      return id ? `https://www.youtube.com/embed/${id}` : null;
     }
 
     // YouTube normal/mobile/music
@@ -59,29 +53,19 @@ function getVideoEmbedUrl(rawUrl?: string | null): string | null {
       host === "m.youtube.com" ||
       host === "music.youtube.com"
     ) {
-      if (url.pathname.startsWith("/embed/")) {
-        console.log("VIDEO EMBED URL:", normalized);
-        return normalized;
-      }
+      if (url.pathname.startsWith("/embed/")) return normalized;
       const id = url.searchParams.get("v");
-      if (!id) return null;
-      const embedUrl = `https://www.youtube.com/embed/${id}`;
-      console.log("VIDEO EMBED URL:", embedUrl);
-      return embedUrl;
+      return id ? `https://www.youtube.com/embed/${id}` : null;
     }
 
     // Vimeo
     if (host.endsWith("vimeo.com")) {
       const id = url.pathname.split("/").filter(Boolean)[0];
-      if (!id) return null;
-      const embedUrl = `https://player.vimeo.com/video/${id}`;
-      console.log("VIDEO EMBED URL:", embedUrl);
-      return embedUrl;
+      return id ? `https://player.vimeo.com/video/${id}` : null;
     }
 
     return null;
-  } catch (error) {
-    console.error("VIDEO URL PARSE ERROR:", rawUrl, error);
+  } catch {
     return null;
   }
 }
@@ -94,7 +78,6 @@ function getCoverImage(n: Noticia): string | null {
 function getFirstVideoEmbed(n: Noticia): string | null {
   const block = n.blocks.find((b) => b.type === "video" && b.content);
   if (!block) return null;
-  console.log("VIDEO BLOCK:", block);
   return getVideoEmbedUrl(block.content);
 }
 

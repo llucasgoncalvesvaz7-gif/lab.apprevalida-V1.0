@@ -7,8 +7,6 @@ import { useEffect } from "react";
 export function AdminRoute({ children }: { children: React.ReactNode }) {
   const { user, isAdmin, isLoading } = useAuth();
 
-  console.log("[AdminRoute] loading:", isLoading, "| user:", user?.email ?? "null", "| isAdmin:", isAdmin);
-
   useEffect(() => {
     if (!isLoading && user && !isAdmin) {
       toast.error("Acesso restrito a administradores");

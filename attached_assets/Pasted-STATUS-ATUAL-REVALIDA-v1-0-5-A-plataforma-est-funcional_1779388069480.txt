@@ -1,0 +1,212 @@
+STATUS ATUAL — REVALIDA v1.0.5
+
+A plataforma está funcional e estável em relação aos sistemas centrais:
+
+* auth
+* realtime
+* multiplayer
+* rankings
+* XP
+* fluxo de treino
+* notícias
+* resumos
+* checklist builder
+* Supabase integration
+
+Os sistemas de upload de mídia já foram parcialmente implementados e estão funcionando no painel administrativo, porém existem inconsistências importantes entre o modo admin e a visualização do usuário comum.
+
+━━━━━━━━━━━━━━━━━━━
+PROBLEMA 1 — MÍDIAS DOS RESUMOS NÃO APARECEM PARA USUÁRIO COMUM
+━━━━━━━━━━━━━━━━━━━
+
+STATUS:
+O upload funciona corretamente no painel administrativo.
+
+Tanto:
+
+* upload de imagem
+* campo de vídeo
+
+estão salvando corretamente.
+
+No modo edição/admin:
+
+* a imagem aparece
+* o vídeo aparece
+* os dados persistem
+* reload mantém tudo salvo
+
+Porém:
+
+na visualização do usuário comum, acessando:
+Página Inicial → Resumos
+
+o conteúdo renderizado mostra apenas:
+
+* texto
+* títulos
+
+As imagens NÃO aparecem.
+Os vídeos NÃO aparecem.
+
+━━━━━━━━━━━━━━━━━━━
+COMPORTAMENTO OBSERVADO
+━━━━━━━━━━━━━━━━━━━
+
+ADMIN / EDIÇÃO:
+✅ imagem aparece
+✅ vídeo aparece
+✅ upload funciona
+✅ persistência funciona
+
+USUÁRIO COMUM:
+❌ imagem não renderiza
+❌ vídeo não renderiza
+❌ apenas texto aparece
+
+━━━━━━━━━━━━━━━━━━━
+HIPÓTESE MAIS PROVÁVEL
+━━━━━━━━━━━━━━━━━━━
+
+Existe diferença entre:
+
+* renderer do editor/admin
+  e
+* renderer do modal/lista pública de resumos
+
+Provavelmente:
+
+* o modal do usuário comum não está tratando blocks.type === "imagem"
+  OU
+* não está renderizando videoUrl
+  OU
+* está usando renderer antigo/desatualizado
+
+━━━━━━━━━━━━━━━━━━━
+O QUE AUDITAR
+━━━━━━━━━━━━━━━━━━━
+
+Verificar:
+
+* componente usado no modal de leitura do resumo
+* renderer dos blocks
+* renderização de blocks.type === "imagem"
+* renderização de videoUrl
+* diferenças entre:
+  admin preview
+  user preview
+
+Confirmar:
+
+* qual componente o admin usa
+* qual componente o usuário usa
+
+━━━━━━━━━━━━━━━━━━━
+OBJETIVO
+━━━━━━━━━━━━━━━━━━━
+
+Garantir que:
+
+* imagens renderizem no resumo público
+* vídeos renderizem no resumo público
+* mesma estrutura de dados funcione em ambos
+* zero duplicação de lógica
+* reutilização máxima
+
+━━━━━━━━━━━━━━━━━━━
+IMPORTANTE
+━━━━━━━━━━━━━━━━━━━
+
+NÃO recriar sistema de resumos.
+NÃO alterar arquitetura.
+NÃO criar novo parser.
+NÃO criar pipeline paralelo.
+
+Aplicar apenas:
+
+* correção incremental
+* reutilização máxima
+* renderização consistente
+
+━━━━━━━━━━━━━━━━━━━
+PROBLEMA 2 — UPLOAD DE IMAGEM NOS IMPRESSOS NÃO FOI IMPLEMENTADO
+━━━━━━━━━━━━━━━━━━━
+
+STATUS:
+No builder de checklist:
+
+ao adicionar um novo impresso:
+
+* texto funciona normalmente
+* imagem NÃO funciona
+
+Ao selecionar:
+Tipo → Imagem
+
+aparece apenas:
+"Clique para enviar imagem (em breve)"
+
+Ou seja:
+o upload real ainda NÃO foi implementado.
+
+━━━━━━━━━━━━━━━━━━━
+OBJETIVO
+━━━━━━━━━━━━━━━━━━━
+
+Implementar upload real de imagem nos impressos.
+
+Reutilizar exatamente:
+
+* uploadResumoImage()
+  OU
+* mesmo pipeline já existente nos resumos/avatar/notícias
+
+━━━━━━━━━━━━━━━━━━━
+COMPORTAMENTO ESPERADO
+━━━━━━━━━━━━━━━━━━━
+
+Usuário seleciona imagem
+↓
+upload para Supabase Storage
+↓
+gera URL pública
+↓
+salva no impresso
+↓
+preview automático aparece
+
+━━━━━━━━━━━━━━━━━━━
+REGRAS IMPORTANTES
+━━━━━━━━━━━━━━━━━━━
+
+NÃO usar base64
+NÃO salvar arquivo no banco
+NÃO criar novo sistema de upload
+NÃO duplicar lógica
+
+Usar:
+
+* Supabase Storage
+* URL pública
+* mesmo pipeline já existente
+
+━━━━━━━━━━━━━━━━━━━
+VALIDAÇÃO NECESSÁRIA
+━━━━━━━━━━━━━━━━━━━
+
+Após correção:
+
+✔ imagem aparece para usuário comum nos resumos
+✔ vídeo aparece para usuário comum nos resumos
+✔ iframe funciona corretamente
+✔ modal desmonta corretamente
+✔ upload de imagem dos impressos funciona
+✔ preview dos impressos funciona
+✔ persistência após reload funciona
+✔ TypeScript limpo
+✔ nenhuma regressão
+✔ multiplayer intacto
+✔ rankings intactos
+✔ realtime intacto
+✔ notícias intactas
+✔ arquitetura preservada
